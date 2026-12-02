@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Logowanie — {{ app_name }}{% endblock %}
+{% block body_class %}public-page{% endblock %}
+{% block content %}
+<div class="auth-wrap auth-wrap-narrow">
+  <div class="auth-aside">
+    <a class="brand" href="{{ url_for('welcome') }}">
+      <span class="brand-mark" aria-hidden="true">LD</span>
+      <span class="brand-text"><strong>{{ app_name }}</strong><small>sejf lokalny</small></span>
+    </a>
+    {% if locked %}
+      <span class="eyebrow">{{ icon('lock', 16) }} Sesja zablokowana</span>
+      <h1>Sejf jest zamknięty</h1>
+      <p class="lead">Klucze zostały usunięte z pamięci. Wpisz hasło główne, aby kontynuować. Po dłuższej przerwie poprosimy również o jednorazowy kod e-mail.</p>
+    {% else %}
+      <span class="eyebrow">{{ icon('shield', 16) }} Dostęp chroniony</span>
+      <h1>Witaj ponownie</h1>
+      <p class="lead">Wpisz hasło główne. Następnie wyślemy 8-cyfrowy kod na <strong>{{ otp_recipient_masked }}</strong>.</p>
+      <ul class="check-list">
+        <li>{{ icon('check', 18) }} Hasło nie jest nigdzie zapisywane.</li>
+        <li>{{ icon('check', 18) }} Kod jest jednorazowy i wygasa po 5 minutach.</li>
+        <li>{{ icon('check', 18) }} Po serii błędów logowanie zostanie czasowo zablokowane.</li>
+      </ul>
+    {% endif %}
+  </div>
+
+  <div class="auth-card">
+    <div class="card-head">
+      <h2>{{ 'Odblokuj sejf' if locked else 'Zaloguj się' }}</h2>
+      <p>{{ 'Podaj hasło główne, aby odzyskać dostęp do panelu.' if locked else 'Pierwszy składnik: hasło główne.' }}</p>
+    </div>
+    {% include "_notice.html" %}
+    <form method="post" class="form-stack" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="password">Hasło główne</label>
+        <div class="input-with-action">
+          <input id="password" name="password" type="password" required autofocus autocomplete="current-password" data-password>
+          <button type="button" class="input-action" data-toggle-password="password" aria-label="Pokaż hasło">{{ icon('key', 18) }}</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">{{ icon('arrow-left', 19) }} Dalej</button>
+    </form>
+    <div class="card-foot">
+      <span>{{ icon('lock', 15) }} Połączenie wyłącznie lokalne</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

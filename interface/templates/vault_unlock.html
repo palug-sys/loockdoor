@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Odblokuj sejf — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="unlock-wrap">
+  <div class="unlock-card">
+    <span class="unlock-ico">{{ icon('lock', 30) }}</span>
+    <span class="eyebrow">{{ icon('vault', 15) }} Sejf zablokowany</span>
+    <h1>{{ vault_name or 'Sejf' }}</h1>
+    <p class="muted">Klucz tego sejfu nie znajduje się w pamięci. Wpisz hasło główne, aby go odblokować. Nie wysyłamy w tym kroku nowego kodu.</p>
+    {% include "_notice.html" %}
+    <form method="post" action="{{ url_for('vault_unlock', vault_id=vault_id) }}" class="form-stack" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="password">Hasło główne</label>
+        <div class="input-with-action">
+          <input id="password" name="password" type="password" required autofocus autocomplete="current-password" data-password>
+          <button type="button" class="input-action" data-toggle-password="password" aria-label="Pokaż hasło">{{ icon('key', 18) }}</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">{{ icon('unlock', 19) }} Odblokuj sejf</button>
+    </form>
+    <div class="card-foot">
+      <a href="{{ url_for('vaults_page') }}">{{ icon('arrow-left', 15) }} Wróć do listy sejfów</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

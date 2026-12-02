@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Panel — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('shield', 16) }} Lokalny panel</span>
+    <h1>Twój sejf</h1>
+    <p class="muted">Wszystko, co widzisz, pochodzi z tego urządzenia. Klucze żyją tylko w pamięci bieżącej sesji.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('vaults_page') }}">{{ icon('vault', 18) }} Sejfy</a>
+    <a class="btn btn-primary" href="{{ url_for('vaults_page') }}">{{ icon('plus', 18) }} Nowy sejf</a>
+  </div>
+</section>
+
+<div class="stat-grid">
+  <article class="stat-card">
+    <span class="stat-ico">{{ icon('vault', 20) }}</span>
+    <strong>{{ totals.vaults }}</strong>
+    <span>sejfów</span>
+    <small>{{ totals.locked }} zablokowanych</small>
+  </article>
+  <article class="stat-card">
+    <span class="stat-ico">{{ icon('file', 20) }}</span>
+    <strong>{{ totals.files }}</strong>
+    <span>plików</span>
+    <small>{{ totals.folders }} folderów</small>
+  </article>
+  <article class="stat-card">
+    <span class="stat-ico">{{ icon('backup', 20) }}</span>
+    <strong>{{ human_size(totals.size) }}</strong>
+    <span>danych jawnych</span>
+    <small>zajęte na dysku: {{ human_size(disk) }}</small>
+  </article>
+  <article class="stat-card {% if warnings %}warn{% endif %}">
+    <span class="stat-ico">{{ icon('warning' if warnings else 'shield', 20) }}</span>
+    <strong>{{ warnings }}</strong>
+    <span>ostrzeżeń / 24 h</span>
+    <small>{{ human_size(free) }} wolnego miejsca</small>
+  </article>
+</div>
+
+<div class="split-grid">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Sejfy</h2>
+      <a class="link" href="{{ url_for('vaults_page') }}">Wszystkie {{ icon('chevron-right', 15) }}</a>
+    </div>
+    {% if infos %}
+      <div class="vault-mini-list">
+        {% for item in infos[:4] %}
+        <a class="vault-mini" href="{{ url_for('vault_view', vault_id=item.id) }}">
+          <span class="vault-mini-ico">{{ icon('vault', 20) }}</span>
+          <span class="vault-mini-main">
+            <strong>{{ item.name }}</strong>
+            <small>{{ item.file_count }} plików · {{ human_size(item.total_size) }}</small>
+          </span>
+          <span class="badge {{ 'badge-ok' if not item.locked else 'badge-muted' }}">{{ 'otwarty' if not item.locked else 'zamknięty' }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <span class="empty-ico">{{ icon('vault', 28) }}</span>
+        <h3>Nie masz jeszcze sejfu</h3>
+        <p>Utwórz pierwszy sejf, aby zacząć szyfrować pliki.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('vaults_page') }}">{{ icon('plus', 16) }} Utwórz sejf</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Stan bezpieczeństwa</h2>
+      <span class="badge badge-ok">{{ icon('check', 14) }} lokalnie</span>
+    </div>
+    <ul class="security-list">
+      <li>
+        <span class="sec-ico ok">{{ icon('check', 15) }}</span>
+        <span><strong>Hasło główne</strong><small>Ustawione, chronione Argon2id</small></span>
+      </li>
+      <li>
+        <span class="sec-ico {{ 'ok' if smtp_configured else 'warn' }}">{{ icon('check' if smtp_configured else 'warning', 15) }}</span>
+        <span><strong>Drugi składnik (OTP)</strong><small>{{ 'SMTP skonfigurowany' if smtp_configured else 'Uzupełnij SMTP w ustawieniach' }}</small></span>
+      </li>
+      <li>
+        <span class="sec-ico ok">{{ icon('lock', 15) }}</span>
+        <span><strong>Automatyczna blokada</strong><small>po {{ (auto_lock // 60) }} min {{ auto_lock % 60 }} s bezczynności</small></span>
+      </li>
+      <li>
+        <span class="sec-ico {{ 'ok' if totals.locked == totals.vaults else 'warn' }}">{{ icon('vault', 15) }}</span>
+        <span><strong>Klucze sejfów</strong><small>{{ totals.locked }} z {{ totals.vaults }} zablokowanych</small></span>
+      </li>
+      {% if integrity %}
+      <li>
+        <span class="sec-ico ok">{{ icon('shield', 15) }}</span>
+        <span><strong>Ostatnia kontrola integralności</strong><small>{{ fmt_ts(integrity.ts) }} · {{ 'OK' if (details_dict(integrity.details).get('verified')) else 'wykryto problem' }}</small></span>
+      </li>
+      {% endif %}
+    </ul>
+    <div class="panel-actions">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('settings_page') }}">{{ icon('settings', 16) }} Ustawienia</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('history') }}">{{ icon('history', 16) }} Dziennik</a>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Ostatnie operacje</h2>
+    <a class="link" href="{{ url_for('history') }}">Pełny dziennik {{ icon('chevron-right', 15) }}</a>
+  </div>
+  {% if recent %}
+  <div class="timeline">
+    {% for event in recent %}
+    <div class="timeline-item">
+      <span class="timeline-dot sev-{{ event.severity }}"></span>
+      <div class="timeline-main">
+        <strong>{{ event_label(event.event) }}</strong>
+        <small>{{ fmt_ts(event.ts) }}{% if event.vault_id %} · sejf {{ event.vault_id[:8] }}…{% endif %}</small>
+      </div>
+      <span class="badge badge-{{ event.severity }}">{{ severity_label(event.severity) }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><p>Brak zdarzeń do wyświetlenia.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

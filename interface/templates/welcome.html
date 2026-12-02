@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ app_name }} — lokalny sejf{% endblock %}
+{% block body_class %}public-page{% endblock %}
+{% block content %}
+<div class="public-top">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">LD</span>
+    <span class="brand-text"><strong>{{ app_name }}</strong><small>sejf lokalny</small></span>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('login') if initialized else url_for('setup') }}">
+    {{ 'Zaloguj się' if initialized else 'Konfiguracja' }}
+  </a>
+</div>
+
+<section class="hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <span class="eyebrow">{{ icon('shield', 16) }} Szyfrowanie po stronie urządzenia</span>
+  <h1>Twoje pliki.<br><span class="grad">Tylko Twoje.</span></h1>
+  <p class="lead">
+    loockdoor to prywatny, lokalny sejf na Androida. Pliki są szyfrowane
+    algorytmem AES-256-GCM, a dostęp chroni hasło główne i jednorazowy kod
+    wysyłany na Twoją skrzynkę.
+  </p>
+  <div class="hero-actions">
+    {% if initialized %}
+      <a class="btn btn-primary btn-lg" href="{{ url_for('login') }}">{{ icon('unlock', 20) }} Otwórz sejf</a>
+    {% else %}
+      <a class="btn btn-primary btn-lg" href="{{ url_for('setup') }}">{{ icon('spark', 20) }} Utwórz sejf</a>
+    {% endif %}
+    <a class="btn btn-ghost btn-lg" href="#bezpieczenstwo">Jak to działa</a>
+  </div>
+  <div class="hero-stats">
+    <div><strong>AES-256</strong><span>GCM, strumieniowo</span></div>
+    <div><strong>Argon2id</strong><span>wyprowadzanie klucza</span></div>
+    <div><strong>2FA</strong><span>kod e-mail, 5 min</span></div>
+    <div><strong>0</strong><span>telemetrii</span></div>
+  </div>
+</section>
+
+<section class="feature-grid" id="bezpieczenstwo">
+  <article class="feature-card">
+    <span class="feature-ico">{{ icon('lock', 22) }}</span>
+    <h2>Szyfrowanie, nie obietnice</h2>
+    <p>Każdy plik ma własny losowy klucz i nonce. Nagłówek i metadane są uwierzytelniane, więc podmiana lub obcięcie danych zostaje wykryte.</p>
+  </article>
+  <article class="feature-card">
+    <span class="feature-ico">{{ icon('key', 22) }}</span>
+    <h2>Hasło nigdy nie trafia na dysk</h2>
+    <p>Przechowywany jest tylko weryfikator chroniony kluczem z Argon2id. Klucze sejfów są dodatkowo owijane i trzymane wyłącznie w pamięci.</p>
+  </article>
+  <article class="feature-card">
+    <span class="feature-ico">{{ icon('vault', 22) }}</span>
+    <h2>Wiele niezależnych sejfów</h2>
+    <p>Osobne klucze, osobne blokady i zaszyfrowane nazwy plików. Nazwy nie pojawiają się w systemie plików ani w dzienniku zdarzeń.</p>
+  </article>
+  <article class="feature-card">
+    <span class="feature-ico">{{ icon('backup', 22) }}</span>
+    <h2>Kopie, które można sprawdzić</h2>
+    <p>Zaszyfrowane kopie zapasowe są weryfikowane przed zapisaniem. Przywracanie wymaga hasła kopii i potwierdza integralność danych.</p>
+  </article>
+</section>
+
+<section class="trust-band">
+  <div>
+    <h2>Zaprojektowany dla telefonu</h2>
+    <p>Interfejs działa w lokalnej przeglądarce na <code>127.0.0.1</code>. Serwer nie jest wystawiony do sieci, nie wysyła danych do chmury i nie zawiera reklam ani analityki.</p>
+  </div>
+  <div class="trust-note">
+    <strong>Ważne</strong>
+    <p>Pamięć flash Androida nie gwarantuje nieodwracalnego kasowania sektorów. Szyfrowanie chroni dane, ale nie zastępuje fizycznego bezpieczeństwa urządzenia.</p>
+  </div>
+</section>
+{% endblock %}

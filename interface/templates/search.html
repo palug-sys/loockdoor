@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Szukaj — {{ vault_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <nav class="breadcrumbs" aria-label="Ścieżka">
+      <a href="{{ url_for('vaults_page') }}">Sejfy</a>
+      {{ icon('chevron-right', 13) }}
+      <a href="{{ url_for('vault_view', vault_id=vault_id) }}">{{ vault_name }}</a>
+      {{ icon('chevron-right', 13) }}
+      <span>Szukanie</span>
+    </nav>
+    <h1>Wyniki wyszukiwania</h1>
+    <p class="muted">{{ results|length }} wyników dla „{{ query }}”{% if node_type %} · {{ 'pliki' if node_type == 'file' else 'foldery' }}{% endif %}</p>
+  </div>
+</section>
+
+<section class="panel">
+  <form class="searchbar searchbar-wide" method="get" action="{{ url_for('vault_search', vault_id=vault_id) }}" role="search">
+    <span class="searchbar-ico">{{ icon('search', 18) }}</span>
+    <input name="q" type="search" value="{{ query }}" placeholder="Nazwa pliku lub folderu…" aria-label="Szukaj">
+    <select name="type" aria-label="Typ elementu">
+      <option value="">wszystko</option>
+      <option value="file" {% if node_type == 'file' %}selected{% endif %}>pliki</option>
+      <option value="dir" {% if node_type == 'dir' %}selected{% endif %}>foldery</option>
+    </select>
+    <button class="btn btn-primary btn-sm" type="submit">Szukaj</button>
+  </form>
+
+  {% if results %}
+  <div class="file-list">
+    {% for item in results %}
+    <article class="file-row">
+      <div class="file-main">
+        <span class="file-ico {{ 'is-dir' if item.node.type == 'dir' else 'is-file' }}">{{ icon('folder' if item.node.type == 'dir' else 'file', 20) }}</span>
+        <div class="file-text">
+          {% if item.node.type == 'dir' %}
+            <a class="file-name" href="{{ url_for('vault_view', vault_id=vault_id, d=item.node.id) }}">{{ item.node.name }}</a>
+          {% else %}
+            <a class="file-name" href="{{ url_for('node_download', vault_id=vault_id, node_id=item.node.id) }}">{{ item.node.name }}</a>
+          {% endif %}
+          <small>{{ ('/'.join(item.path) ~ '/') if item.path else '' }}{{ item.node.name }}{% if item.node.type == 'file' %} · {{ human_size(item.node.size) }}{% endif %}</small>
+        </div>
+      </div>
+      <div class="file-actions">
+        <a class="icon-btn" href="{{ url_for('node_download', vault_id=vault_id, node_id=item.node.id) }}" title="Pobierz" aria-label="Pobierz">{{ icon('download', 18) }}</a>
+        <form method="post" action="{{ url_for('node_trash', vault_id=vault_id, node_id=item.node.id) }}" data-confirm="Przenieść „{{ item.node.name }}” do kosza?">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="icon-btn icon-danger" type="submit" title="Do kosza" aria-label="Przenieś do kosza">{{ icon('trash', 18) }}</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="empty-ico">{{ icon('search', 30) }}</span>
+    <h3>Brak wyników</h3>
+    <p>Spróbuj innej frazy lub zmień filtr typu.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

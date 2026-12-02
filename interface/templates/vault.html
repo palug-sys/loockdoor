@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ vault_name }} — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="vault-head">
+  <div class="vault-head-main">
+    <nav class="breadcrumbs" aria-label="Ścieżka">
+      <a href="{{ url_for('vaults_page') }}">Sejfy</a>
+      {{ icon('chevron-right', 13) }}
+      <a href="{{ url_for('vault_view', vault_id=vault_id) }}">{{ vault_name }}</a>
+      {% for crumb in crumbs %}
+        {{ icon('chevron-right', 13) }}
+        <a href="{{ url_for('vault_view', vault_id=vault_id, d=crumb.id) }}">{{ crumb.name }}</a>
+      {% endfor %}
+    </nav>
+    <h1>{{ crumbs[-1].name if crumbs else vault_name }}</h1>
+    <div class="chip-row">
+      <span class="chip">{{ icon('file', 14) }} {{ stats.file_count }} plików</span>
+      <span class="chip">{{ icon('folder', 14) }} {{ stats.folder_count }} folderów</span>
+      <span class="chip">{{ icon('backup', 14) }} {{ human_size(stats.total_size) }}</span>
+      <span class="chip chip-ok">{{ icon('shield', 14) }} AES-256-GCM</span>
+    </div>
+  </div>
+  <div class="vault-head-actions">
+    <form method="post" action="{{ url_for('vault_integrity', vault_id=vault_id) }}" data-confirm="Sprawdzić integralność wszystkich plików? Może to chwilę potrwać.">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <button class="btn btn-ghost btn-sm" type="submit">{{ icon('shield', 16) }} Integralność</button>
+    </form>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('trash_page', vault_id=vault_id) }}">{{ icon('trash', 16) }} Kosz{% if trash_count %} <span class="count-pill">{{ trash_count }}</span>{% endif %}</a>
+    <form method="post" action="{{ url_for('vault_lock', vault_id=vault_id) }}" data-confirm="Zablokować ten sejf? Klucz zostanie usunięty z pamięci.">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <button class="btn btn-ghost btn-sm" type="submit">{{ icon('lock', 16) }} Zablokuj</button>
+    </form>
+    <button class="btn btn-ghost btn-sm" type="button" data-open-dialog="vault-settings" aria-label="Ustawienia sejfu">{{ icon('settings', 16) }}</button>
+  </div>
+</section>
+
+<div class="vault-toolbar">
+  <form class="searchbar" method="get" action="{{ url_for('vault_search', vault_id=vault_id) }}" role="search">
+    <span class="searchbar-ico">{{ icon('search', 18) }}</span>
+    <input name="q" type="search" placeholder="Szukaj w tym sejfie…" value="{{ query|default('') }}" aria-label="Szukaj w sejfie">
+    <select name="type" aria-label="Typ elementu">
+      <option value="">wszystko</option>
+      <option value="file">pliki</option>
+      <option value="dir">foldery</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" type="submit">Szukaj</button>
+  </form>
+  <button class="btn btn-primary btn-sm" type="button" data-open-dialog="new-folder">{{ icon('folder', 16) }} Nowy folder</button>
+</div>
+
+<section class="panel panel-flush">
+  <div class="panel-head">
+    <h2>Zawartość</h2>
+    <span class="muted small">{{ children|length }} elementów</span>
+  </div>
+  {% if children %}
+  <div class="file-list">
+    {% for node in children %}
+    <article class="file-row">
+      <div class="file-main">
+        <span class="file-ico {{ 'is-dir' if node.type == 'dir' else 'is-file' }}">{{ icon('folder' if node.type == 'dir' else 'file', 20) }}</span>
+        <div class="file-text">
+          {% if node.type == 'dir' %}
+            <a class="file-name" href="{{ url_for('vault_view', vault_id=vault_id, d=node.id) }}">{{ node.name }}</a>
+            <small>folder · {{ fmt_ts(node.modified_at) }}</small>
+          {% else %}
+            <a class="file-name" href="{{ url_for('node_download', vault_id=vault_id, node_id=node.id) }}">{{ node.name }}</a>
+            <small>{{ human_size(node.size) }} · {{ fmt_ts(node.modified_at) }}</small>
+          {% endif %}
+        </div>
+      </div>
+      <div class="file-actions">
+        {% if node.type == 'file' %}
+        <a class="icon-btn" href="{{ url_for('node_download', vault_id=vault_id, node_id=node.id) }}" title="Pobierz" aria-label="Pobierz {{ node.name }}">{{ icon('download', 18) }}</a>
+        {% else %}
+        <a class="icon-btn" href="{{ url_for('node_download', vault_id=vault_id, node_id=node.id) }}" title="Pobierz jako ZIP" aria-label="Pobierz folder {{ node.name }} jako ZIP">{{ icon('download', 18) }}</a>
+        {% endif %}
+        <details class="row-menu">
+          <summary class="icon-btn" aria-label="Więcej opcji">{{ icon('menu', 18) }}</summary>
+          <div class="menu">
+            <form method="post" action="{{ url_for('node_rename', vault_id=vault_id, node_id=node.id) }}" class="menu-form">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <label>Zmień nazwę</label>
+              <div class="menu-inline">
+                <input name="name" type="text" value="{{ node.name }}" maxlength="200" required aria-label="Nowa nazwa">
+                <button class="btn btn-ghost btn-sm" type="submit">OK</button>
+              </div>
+            </form>
+            <form method="post" action="{{ url_for('node_move', vault_id=vault_id, node_id=node.id) }}" class="menu-form">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <label>Przenieś do</label>
+              <div class="menu-inline">
+                <select name="target_id" aria-label="Folder docelowy">
+                  {% for option in options %}
+                  <option value="{{ option.id or '' }}" {% if option.id == parent_id %}selected{% endif %}>{{ '— ' * option.depth }}{{ option.name }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-ghost btn-sm" type="submit">OK</button>
+              </div>
+            </form>
+            <form method="post" action="{{ url_for('node_trash', vault_id=vault_id, node_id=node.id) }}" data-confirm="Przenieść „{{ node.name }}” do kosza?">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <button class="menu-danger" type="submit">{{ icon('trash', 16) }} Przenieś do kosza</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="empty-ico">{{ icon('folder', 30) }}</span>
+    <h3>Ten folder jest pusty</h3>
+    <p>Przeciągnij pliki poniżej albo użyj przycisku importu.</p>
+  </div>
+  {% endif %}
+</section>
+
+<div class="import-grid">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ icon('upload', 18) }} Dodaj pliki</h2>
+      <span class="badge badge-muted">strumieniowo</span>
+    </div>
+    <form method="post" action="{{ url_for('vault_import', vault_id=vault_id) }}" enctype="multipart/form-data" data-upload data-import-files>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="parent_id" value="{{ parent_id or '' }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <label class="dropzone" data-dropzone>
+        <span class="dropzone-ico">{{ icon('upload', 26) }}</span>
+        <strong>Wybierz pliki lub przeciągnij je tutaj</strong>
+        <span class="muted small">Dowolne rozszerzenia · wiele plików · bez limitu rozmiaru poza miejscem na dysku</span>
+        <input type="file" name="files" multiple data-file-input>
+      </label>
+      <div class="file-selection" data-file-selection hidden></div>
+      <div class="progress" data-progress hidden>
+        <div class="progress-bar" data-progress-bar></div>
+      </div>
+      <div class="progress-label" data-progress-label hidden></div>
+      <button class="btn btn-primary btn-block" type="submit" data-upload-submit>{{ icon('lock', 17) }} Zaszyfruj i dodaj</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ icon('folder', 18) }} Dodaj folder</h2>
+      <span class="badge badge-muted">zachowuje strukturę</span>
+    </div>
+    <form method="post" action="{{ url_for('vault_import', vault_id=vault_id) }}" enctype="multipart/form-data" data-upload data-import-folder>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="parent_id" value="{{ parent_id or '' }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <label class="dropzone dropzone-alt">
+        <span class="dropzone-ico">{{ icon('folder', 26) }}</span>
+        <strong>Wybierz cały folder</strong>
+        <span class="muted small">Nazwy folderów zostaną zaszyfrowane w metadanych sejfu</span>
+        <input type="file" name="files" webkitdirectory directory multiple data-file-input>
+      </label>
+      <div class="file-selection" data-file-selection hidden></div>
+      <div class="progress" data-progress hidden>
+        <div class="progress-bar" data-progress-bar></div>
+      </div>
+      <div class="progress-label" data-progress-label hidden></div>
+      <button class="btn btn-ghost btn-block" type="submit" data-upload-submit>{{ icon('lock', 17) }} Zaszyfruj folder</button>
+    </form>
+  </section>
+</div>
+
+<dialog class="dialog" id="new-folder">
+  <form method="post" action="{{ url_for('folder_create', vault_id=vault_id) }}" class="dialog-card">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="parent_id" value="{{ parent_id or '' }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <div class="card-head">
+      <h2>Nowy folder</h2>
+      <p>Folder zostanie utworzony w bieżącej lokalizacji.</p>
+    </div>
+    <div class="field">
+      <label for="folder-name">Nazwa folderu</label>
+      <input id="folder-name" name="name" type="text" required maxlength="200" placeholder="np. Umowy" autofocus>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" data-close-dialog>Anuluj</button>
+      <button class="btn btn-primary" type="submit">{{ icon('plus', 17) }} Utwórz folder</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="vault-settings">
+  <form method="post" action="{{ url_for('vault_rename', vault_id=vault_id) }}" class="dialog-card">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <div class="card-head">
+      <h2>Ustawienia sejfu</h2>
+      <p>Zmień nazwę sejfu. Nazwa jest przechowywana wyłącznie w zaszyfrowanych metadanych.</p>
+    </div>
+    <div class="field">
+      <label for="vault-rename">Nazwa sejfu</label>
+      <input id="vault-rename" name="name" type="text" required maxlength="80" value="{{ vault_name }}">
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" data-close-dialog>Anuluj</button>
+      <button class="btn btn-primary" type="submit">Zapisz nazwę</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

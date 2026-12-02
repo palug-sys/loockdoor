@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Kosz — {{ vault_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <nav class="breadcrumbs" aria-label="Ścieżka">
+      <a href="{{ url_for('vaults_page') }}">Sejfy</a>
+      {{ icon('chevron-right', 13) }}
+      <a href="{{ url_for('vault_view', vault_id=vault_id) }}">{{ vault_name }}</a>
+      {{ icon('chevron-right', 13) }}
+      <span>Kosz</span>
+    </nav>
+    <h1>Kosz</h1>
+    <p class="muted">Elementy w koszu nadal są zaszyfrowane. Trwałe usunięcie usuwa zaszyfrowane bloki z dysku.</p>
+  </div>
+  {% if roots %}
+  <div class="page-actions">
+    <form method="post" action="{{ url_for('trash_empty', vault_id=vault_id) }}" data-confirm="Trwale usunąć całą zawartość kosza? Tej operacji nie można cofnąć.">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <button class="btn btn-danger" type="submit">{{ icon('trash', 17) }} Opróżnij kosz</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  {% if roots %}
+  <div class="file-list">
+    {% for node in roots %}
+    <article class="file-row">
+      <div class="file-main">
+        <span class="file-ico {{ 'is-dir' if node.type == 'dir' else 'is-file' }}">{{ icon('folder' if node.type == 'dir' else 'file', 20) }}</span>
+        <div class="file-text">
+          <strong class="file-name">{{ node.name }}</strong>
+          <small>{{ 'folder' if node.type == 'dir' else human_size(node.size) }} · w koszu od {{ fmt_ts(node.trashed_at) }}</small>
+        </div>
+      </div>
+      <div class="file-actions">
+        <form method="post" action="{{ url_for('trash_restore', vault_id=vault_id, node_id=node.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ icon('unlock', 15) }} Przywróć</button>
+        </form>
+        <form method="post" action="{{ url_for('trash_purge', vault_id=vault_id, node_id=node.id) }}" data-confirm="Trwale usunąć „{{ node.name }}”? Tej operacji nie można cofnąć.">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <button class="btn btn-danger btn-sm" type="submit">{{ icon('trash', 15) }} Usuń trwale</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="empty-ico">{{ icon('trash', 30) }}</span>
+    <h3>Kosz jest pusty</h3>
+    <p>Usunięte elementy pojawią się tutaj i będzie można je przywrócić.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

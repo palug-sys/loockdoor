@@ -1,0 +1,71 @@
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Przejdź do treści</a>
+
+  {% if authenticated %}
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') }}" aria-label="{{ app_name }} — panel">
+      <span class="brand-mark" aria-hidden="true">LD</span>
+      <span class="brand-text">
+        <strong>{{ app_name }}</strong>
+        <small>sejf lokalny</small>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="Nawigacja główna">
+      <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>{{ icon('dashboard', 18) }}<span>Panel</span></a>
+      <a href="{{ url_for('vaults_page') }}" {% if request.endpoint in ['vaults_page','vault_view','trash_page','vault_search'] %}aria-current="page"{% endif %}>{{ icon('vault', 18) }}<span>Sejfy</span></a>
+      <a href="{{ url_for('backups_page') }}" {% if request.endpoint == 'backups_page' %}aria-current="page"{% endif %}>{{ icon('backup', 18) }}<span>Kopie</span></a>
+      <a href="{{ url_for('history') }}" {% if request.endpoint == 'history' %}aria-current="page"{% endif %}>{{ icon('history', 18) }}<span>Dziennik</span></a>
+      <a href="{{ url_for('settings_page') }}" {% if request.endpoint == 'settings_page' %}aria-current="page"{% endif %}>{{ icon('settings', 18) }}<span>Ustawienia</span></a>
+    </nav>
+    <div class="topbar-actions">
+      <form method="post" action="{{ url_for('lock') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="icon-btn" type="submit" title="Zablokuj teraz" aria-label="Zablokuj teraz">{{ icon('lock', 19) }}</button>
+      </form>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="icon-btn" type="submit" title="Wyloguj" aria-label="Wyloguj">{{ icon('x', 19) }}</button>
+      </form>
+    </div>
+  </header>
+  {% endif %}
+
+  <main id="main" class="shell {% block shell_class %}{% endblock %}">
+    {% include "_notice.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if authenticated %}
+  <nav class="bottom-nav" aria-label="Nawigacja mobilna">
+    <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>{{ icon('dashboard', 21) }}<span>Panel</span></a>
+    <a href="{{ url_for('vaults_page') }}" {% if request.endpoint in ['vaults_page','vault_view','trash_page','vault_search'] %}aria-current="page"{% endif %}>{{ icon('vault', 21) }}<span>Sejfy</span></a>
+    <a href="{{ url_for('backups_page') }}" {% if request.endpoint == 'backups_page' %}aria-current="page"{% endif %}>{{ icon('backup', 21) }}<span>Kopie</span></a>
+    <a href="{{ url_for('history') }}" {% if request.endpoint == 'history' %}aria-current="page"{% endif %}>{{ icon('history', 21) }}<span>Dziennik</span></a>
+    <a href="{{ url_for('settings_page') }}" {% if request.endpoint == 'settings_page' %}aria-current="page"{% endif %}>{{ icon('settings', 21) }}<span>Ustawienia</span></a>
+  </nav>
+  {% endif %}
+
+  <footer class="footer">
+    <span>{{ app_name }} {{ app_version }}</span>
+    <span class="dot-sep" aria-hidden="true">·</span>
+    <span>Dane pozostają na tym urządzeniu</span>
+    <span class="dot-sep" aria-hidden="true">·</span>
+    <span>Bez telemetrii</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

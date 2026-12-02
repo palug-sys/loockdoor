@@ -1,0 +1,13 @@
+{% if notice %}
+<div class="notice notice-{{ notice[0] }}" role="status" data-notice>
+  <span class="notice-dot" aria-hidden="true"></span>
+  <span>{{ notice[1] }}</span>
+  <button class="notice-close" type="button" data-dismiss aria-label="Zamknij">×</button>
+</div>
+{% endif %}
+{% if error %}
+<div class="notice notice-error" role="alert">
+  <span class="notice-dot" aria-hidden="true"></span>
+  <span>{{ error }}</span>
+</div>
+{% endif %}

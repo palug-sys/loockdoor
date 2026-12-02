@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Błąd {{ code }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="error-wrap">
+  <div class="error-card">
+    <span class="error-code">{{ code }}</span>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <div class="hero-actions">
+      {% if authenticated %}
+      <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Wróć do panelu</a>
+      {% else %}
+      <a class="btn btn-primary" href="{{ url_for('welcome') }}">Strona główna</a>
+      {% endif %}
+    </div>
+    <p class="fineprint">Szczegóły techniczne nie są wyświetlane, aby nie ujawniać danych wrażliwych.</p>
+  </div>
+</div>
+{% endblock %}

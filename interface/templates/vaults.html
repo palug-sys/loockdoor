@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Sejfy — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('vault', 16) }} Przestrzeń robocza</span>
+    <h1>Sejfy</h1>
+    <p class="muted">Każdy sejf ma osobny losowy klucz i własne zaszyfrowane metadane. Zablokowany sejf nie ujawnia nazw bez hasła głównego.</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" type="button" data-open-dialog="create-vault">{{ icon('plus', 18) }} Nowy sejf</button>
+  </div>
+</section>
+
+{% if infos %}
+<div class="vault-grid">
+  {% for item in infos %}
+  <article class="vault-card {% if item.corrupted %}is-corrupt{% endif %}">
+    <div class="vault-card-top">
+      <span class="vault-ico">{{ icon('vault', 24) }}</span>
+      {% if item.corrupted %}
+        <span class="badge badge-critical">{{ icon('warning', 13) }} uszkodzony</span>
+      {% elif item.locked %}
+        <span class="badge badge-muted">{{ icon('lock', 13) }} zablokowany</span>
+      {% else %}
+        <span class="badge badge-ok">{{ icon('unlock', 13) }} otwarty</span>
+      {% endif %}
+    </div>
+    <h2>{{ item.name }}</h2>
+    <p class="vault-meta">{{ item.file_count }} plików · {{ item.folder_count }} folderów · {{ human_size(item.total_size) }}</p>
+    <p class="vault-date">utworzono {{ fmt_ts(item.created_at) }}</p>
+    <div class="vault-card-actions">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('vault_view', vault_id=item.id) }}">{{ 'Otwórz' if not item.locked else 'Odblokuj' }} {{ icon('chevron-right', 15) }}</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty empty-large">
+  <span class="empty-ico">{{ icon('vault', 34) }}</span>
+  <h2>Pustka, którą warto wypełnić</h2>
+  <p>Utwórz pierwszy sejf. Nazwy plików i folderów będą szyfrowane razem z zawartością.</p>
+  <button class="btn btn-primary" type="button" data-open-dialog="create-vault">{{ icon('plus', 18) }} Utwórz pierwszy sejf</button>
+</div>
+{% endif %}
+
+<dialog class="dialog" id="create-vault">
+  <form method="post" action="{{ url_for('vault_create') }}" class="dialog-card">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="card-head">
+      <h2>Nowy sejf</h2>
+      <p>Nazwa sejfu będzie widoczna tylko po odszyfrowaniu metadanych.</p>
+    </div>
+    <div class="field">
+      <label for="vault-name">Nazwa sejfu</label>
+      <input id="vault-name" name="name" type="text" required maxlength="80" placeholder="np. Dokumenty prywatne" autofocus>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" data-close-dialog>Anuluj</button>
+      <button class="btn btn-primary" type="submit">{{ icon('plus', 17) }} Utwórz</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

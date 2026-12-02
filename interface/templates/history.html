@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Dziennik zdarzeń — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('history', 16) }} Audyt lokalny</span>
+    <h1>Dziennik zdarzeń</h1>
+    <p class="muted">Rejestr logowań, operacji na sejfach, eksportów, kopii i blokad. Nigdy nie zawiera haseł, kodów, kluczy ani nazw plików.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <form class="filterbar" method="get" action="{{ url_for('history') }}">
+    <select name="event" aria-label="Typ zdarzenia">
+      <option value="">wszystkie zdarzenia</option>
+      {% for item in event_types %}
+      <option value="{{ item }}" {% if event == item %}selected{% endif %}>{{ event_label(item) }}</option>
+      {% endfor %}
+    </select>
+    <select name="severity" aria-label="Poziom">
+      <option value="">wszystkie poziomy</option>
+      <option value="info" {% if severity == 'info' %}selected{% endif %}>Informacja</option>
+      <option value="warning" {% if severity == 'warning' %}selected{% endif %}>Ostrzeżenie</option>
+      <option value="critical" {% if severity == 'critical' %}selected{% endif %}>Krytyczne</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" type="submit">Filtruj</button>
+    <span class="muted small">{{ total }} zdarzeń</span>
+  </form>
+
+  {% if events %}
+  <div class="timeline timeline-full">
+    {% for item in events %}
+    <article class="timeline-item">
+      <span class="timeline-dot sev-{{ item.severity }}"></span>
+      <div class="timeline-main">
+        <strong>{{ event_label(item.event) }}</strong>
+        <small>
+          {{ fmt_ts(item.ts) }}
+          {% if item.vault_id %} · sejf {{ item.vault_id[:8] }}…{% endif %}
+          {% set details = details_dict(item.details) %}
+          {% if details %}
+            · {% for key, value in details.items() %}{{ key }}={{ value }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {% endif %}
+        </small>
+      </div>
+      <span class="badge badge-{{ item.severity }}">{{ severity_label(item.severity) }}</span>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="empty-ico">{{ icon('history', 30) }}</span>
+    <h3>Brak zdarzeń</h3>
+    <p>Dziennik zapełni się po pierwszych operacjach.</p>
+  </div>
+  {% endif %}
+
+  {% if pages > 1 %}
+  <nav class="pagination" aria-label="Strony dziennika">
+    {% if page > 1 %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('history', page=page-1, event=event or '', severity=severity or '') }}">{{ icon('arrow-left', 15) }} Poprzednia</a>
+    {% endif %}
+    <span>Strona {{ page }} z {{ pages }}</span>
+    {% if page < pages %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('history', page=page+1, event=event or '', severity=severity or '') }}">Następna {{ icon('chevron-right', 15) }}</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Konfiguracja — {{ app_name }}{% endblock %}
+{% block body_class %}public-page{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-aside">
+    <span class="eyebrow">{{ icon('spark', 16) }} Pierwsze uruchomienie</span>
+    <h1>Zbuduj swój sejf</h1>
+    <p class="lead">Ustaw hasło główne i skrzynkę, na którą będą przychodzić jednorazowe kody. Konfiguracja kończy się weryfikacją kodu e-mail.</p>
+    <ul class="check-list">
+      <li>{{ icon('check', 18) }} Hasło główne ma co najmniej 12 znaków.</li>
+      <li>{{ icon('check', 18) }} SMTP jest używany wyłącznie do wysyłki kodów.</li>
+      <li>{{ icon('check', 18) }} Dane SMTP zapisujemy lokalnie z uprawnieniami 0600.</li>
+      <li>{{ icon('check', 18) }} Serwer nasłuchuje tylko na 127.0.0.1.</li>
+    </ul>
+  </div>
+
+  <div class="auth-card">
+    <div class="card-head">
+      <h2>Konfiguracja {{ app_name }}</h2>
+      <p>Kod konfiguracyjny został wypisany w konsoli serwera przy pierwszym uruchomieniu.</p>
+    </div>
+    {% include "_notice.html" %}
+    <form method="post" class="form-stack" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+
+      <div class="field">
+        <label for="setup_token">Kod konfiguracji z konsoli</label>
+        <input id="setup_token" name="setup_token" type="password" required autocomplete="one-time-code" spellcheck="false" class="mono" placeholder="np. 7f3…">
+      </div>
+
+      <div class="section-label">{{ icon('lock', 16) }} Hasło główne</div>
+      <div class="field">
+        <label for="password">Hasło główne</label>
+        <div class="input-with-action">
+          <input id="password" name="password" type="password" required minlength="12" autocomplete="new-password" data-password>
+          <button type="button" class="input-action" data-toggle-password="password" aria-label="Pokaż hasło">{{ icon('key', 18) }}</button>
+        </div>
+        <small class="hint">Minimum 12 znaków. Dłuższe hasło jest lepsze niż skomplikowane.</small>
+      </div>
+      <div class="field">
+        <label for="confirm">Powtórz hasło</label>
+        <input id="confirm" name="confirm" type="password" required minlength="12" autocomplete="new-password">
+      </div>
+
+      <div class="section-label">{{ icon('backup', 16) }} Serwer poczty (SMTP)</div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="host">Host SMTP</label>
+          <input id="host" name="host" type="text" required placeholder="smtp.example.com" value="{{ form.host }}" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="port">Port</label>
+          <input id="port" name="port" type="number" min="1" max="65535" required value="{{ form.port }}">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="security">Zabezpieczenie</label>
+          <select id="security" name="security">
+            <option value="starttls" {% if form.security == 'starttls' %}selected{% endif %}>STARTTLS (587)</option>
+            <option value="ssl" {% if form.security == 'ssl' %}selected{% endif %}>SSL/TLS (465)</option>
+            <option value="none" {% if form.security == 'none' %}selected{% endif %}>Brak (tylko localhost)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="timeout">Limit czasu (s)</label>
+          <input id="timeout" name="timeout" type="number" min="5" max="300" value="{{ form.timeout }}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="user">Użytkownik SMTP</label>
+        <input id="user" name="user" type="text" placeholder="twoj-adres@gmail.com" value="{{ form.user }}" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="smtp_password">Hasło / hasło aplikacji SMTP</label>
+        <input id="smtp_password" name="smtp_password" type="password" autocomplete="new-password">
+        <small class="hint">Dla Gmaila użyj hasła aplikacji. Proton Mail wymaga płatnego SMTP lub Bridge.</small>
+      </div>
+      <div class="field">
+        <label for="from">Adres nadawcy</label>
+        <input id="from" name="from" type="email" required placeholder="twoj-adres@gmail.com" value="{{ form.from }}" autocomplete="off">
+      </div>
+
+      <button class="btn btn-primary btn-block btn-lg" type="submit">{{ icon('shield', 19) }} Utwórz sejf i wyślij kod</button>
+      <p class="fineprint">Po utworzeniu hasła nie da się go odzyskać. Zapisz je w bezpiecznym miejscu.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

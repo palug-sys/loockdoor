@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Ustawienia — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('settings', 16) }} Konfiguracja</span>
+    <h1>Ustawienia</h1>
+    <p class="muted">Ustawienia bezpieczeństwa i poczty. Sekrety SMTP nie są wyświetlane ponownie.</p>
+  </div>
+</section>
+
+{% if smtp_result is defined %}
+<div class="notice {{ 'notice-success' if smtp_result[0] else 'notice-error' }}" role="status">
+  <span class="notice-dot"></span>
+  <span>{{ smtp_result[1] }}</span>
+</div>
+{% endif %}
+
+<div class="settings-grid">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ icon('lock', 18) }} Blokada i sesja</h2>
+      <span class="badge badge-ok">aktywna</span>
+    </div>
+    <form method="post" action="{{ url_for('settings_general') }}" class="form-stack">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="auto_lock">Automatyczna blokada po bezczynności</label>
+        <div class="input-suffix">
+          <input id="auto_lock" name="auto_lock_seconds" type="number" min="30" max="3600" step="30" value="{{ auto_lock }}" required>
+          <span>sekund</span>
+        </div>
+        <small class="hint">Od {{ 30 // 60 }} do 60 minut. Blokada usuwa klucze z pamięci serwera.</small>
+      </div>
+      <button class="btn btn-primary" type="submit">Zapisz blokadę</button>
+    </form>
+    <ul class="info-list">
+      <li><span>Sesja wygasa najpóźniej po</span><strong>{{ session_absolute_hours }} h</strong></li>
+      <li><span>Ponowne uwierzytelnienie hasłem bez OTP</span><strong>{{ reauth_grace_minutes }} min</strong></li>
+      <li><span>Limit nieudanych haseł</span><strong>{{ login_max_attempts }} prób / {{ login_lockout_minutes }} min</strong></li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ icon('key', 18) }} Hasło główne</h2>
+    </div>
+    <form method="post" action="{{ url_for('settings_password') }}" class="form-stack" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="old_password">Obecne hasło</label>
+        <input id="old_password" name="old_password" type="password" required autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="new_password">Nowe hasło</label>
+        <input id="new_password" name="new_password" type="password" required minlength="12" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="confirm_password">Powtórz nowe hasło</label>
+        <input id="confirm_password" name="confirm" type="password" required minlength="12" autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary" type="submit">{{ icon('key', 17) }} Zmień hasło</button>
+      <p class="fineprint">Zmiana hasła nie wymaga ponownego szyfrowania plików — klucze sejfów są przepakowywane.</p>
+    </form>
+  </section>
+
+  <section class="panel panel-wide">
+    <div class="panel-head">
+      <h2>{{ icon('backup', 18) }} Poczta SMTP i kody OTP</h2>
+      <span class="badge {{ 'badge-ok' if smtp.configured else 'badge-warning' }}">{{ 'skonfigurowane' if smtp.configured else 'wymaga uwagi' }}</span>
+    </div>
+    <p class="muted small">Kody trafiają na <strong>{{ recipient_masked }}</strong>. Odbiorca jest stały; zmiana wymaga edycji konfiguracji serwera. Hasło SMTP jest zapisywane w <code>instance/smtp.env</code> (0600) i nigdy nie jest pokazywane w panelu.</p>
+    {% include "_notice.html" %}
+    <form method="post" action="{{ url_for('settings_smtp') }}" class="form-stack" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="grid-2">
+        <div class="field">
+          <label for="smtp_host">Host</label>
+          <input id="smtp_host" name="host" type="text" required value="{{ smtp.host }}" placeholder="smtp.example.com">
+        </div>
+        <div class="field">
+          <label for="smtp_port">Port</label>
+          <input id="smtp_port" name="port" type="number" min="1" max="65535" required value="{{ smtp.port }}">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="smtp_security">Zabezpieczenie</label>
+          <select id="smtp_security" name="security">
+            <option value="starttls" {% if smtp.security == 'starttls' %}selected{% endif %}>STARTTLS</option>
+            <option value="ssl" {% if smtp.security == 'ssl' %}selected{% endif %}>SSL/TLS</option>
+            <option value="none" {% if smtp.security == 'none' %}selected{% endif %}>Brak (tylko localhost)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="smtp_timeout">Limit czasu (s)</label>
+          <input id="smtp_timeout" name="timeout" type="number" min="5" max="300" value="{{ smtp.timeout }}">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="smtp_user">Użytkownik</label>
+          <input id="smtp_user" name="user" type="text" value="{{ smtp.user }}" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="smtp_password">Nowe hasło SMTP</label>
+          <input id="smtp_password" name="password" type="password" placeholder="{{ '•••••••• (pozostaw puste, aby zachować)' if smtp.has_password else 'wpisz hasło aplikacji' }}" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="field">
+        <label for="smtp_from">Adres nadawcy</label>
+        <input id="smtp_from" name="from" type="email" required value="{{ smtp.from }}" placeholder="twoj-adres@gmail.com">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{{ icon('check', 17) }} Zapisz SMTP</button>
+        <button class="btn btn-ghost" type="submit" formaction="{{ url_for('settings_smtp_test') }}">{{ icon('spark', 17) }} Testuj połączenie</button>
+      </div>
+      <p class="fineprint">Dla Gmaila włącz weryfikację dwuetapową i wygeneruj hasło aplikacji. Proton Mail wymaga płatnego planu SMTP lub Proton Bridge.</p>
+    </form>
+  </section>
+</div>
+{% endblock %}

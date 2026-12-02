@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Kopie zapasowe — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <span class="eyebrow">{{ icon('backup', 16) }} Odporność</span>
+    <h1>Kopie zapasowe</h1>
+    <p class="muted">Kopie są szyfrowane osobnym hasłem. Przed zapisaniem każda kopia przechodzi pełną weryfikację integralności.</p>
+  </div>
+</section>
+
+<div class="split-grid">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ icon('plus', 18) }} Utwórz kopię</h2>
+      <span class="badge badge-ok">weryfikacja po zapisie</span>
+    </div>
+    <form method="post" action="{{ url_for('backup_create') }}" class="form-stack" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="passphrase">Hasło kopii zapasowej</label>
+        <input id="passphrase" name="passphrase" type="password" required minlength="{{ min_passphrase }}" autocomplete="new-password">
+        <small class="hint">Minimum {{ min_passphrase }} znaków. Zapisz je osobno — bez niego kopia jest bezużyteczna.</small>
+      </div>
+      <div class="field">
+        <label for="backup_confirm">Powtórz hasło</label>
+        <input id="backup_confirm" name="confirm" type="password" required minlength="{{ min_passphrase }}" autocomplete="new-password">
+      </div>
+      {% if vaults %}
+      <fieldset class="check-group">
+        <legend>Sejfy w kopii</legend>
+        {% for item in vaults %}
+        <label class="check-row">
+          <input type="checkbox" name="vault_ids" value="{{ item.id }}" checked>
+          <span>{{ item.name }}</span>
+          <small>{{ item.file_count }} plików · {{ human_size(item.total_size) }}</small>
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+      <button class="btn btn-primary btn-block" type="submit">{{ icon('lock', 17) }} Zaszyfruj i zweryfikuj kopię</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ icon('upload', 18) }} Przywróć z pliku</h2>
+    </div>
+    <form method="post" action="{{ url_for('backup_restore') }}" enctype="multipart/form-data" class="form-stack" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="backup_file">Plik kopii (.kvb)</label>
+        <input id="backup_file" name="backup" type="file" accept=".kvb,application/octet-stream" required>
+      </div>
+      <div class="field">
+        <label for="restore_passphrase">Hasło kopii</label>
+        <input id="restore_passphrase" name="passphrase" type="password" required autocomplete="off">
+      </div>
+      <button class="btn btn-ghost btn-block" type="submit">{{ icon('unlock', 17) }} Zweryfikuj i przywróć</button>
+      <p class="fineprint">Przywrócony sejf otrzyma nowy identyfikator i unikalną nazwę. Oryginalny sejf nie zostanie nadpisany.</p>
+    </form>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Zapisane kopie</h2>
+    <span class="muted small">{{ records|length }} plików</span>
+  </div>
+  {% if records %}
+  <div class="backup-list">
+    {% for record in records %}
+    <article class="backup-row">
+      <div class="backup-main">
+        <span class="file-ico is-file">{{ icon('backup', 20) }}</span>
+        <div class="file-text">
+          <strong class="file-name">{{ record.filename }}</strong>
+          <small>{{ fmt_ts(record.created_at) }} · {{ human_size(record.size) }} · {{ 'zweryfikowana' if record.verified_at else 'niezweryfikowana' }}</small>
+          <small class="mono ellipsis">SHA-256: {{ record.sha256 }}</small>
+        </div>
+      </div>
+      <div class="backup-actions">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('backup_download', filename=record.filename) }}">{{ icon('download', 15) }} Pobierz</a>
+        <details class="row-menu">
+          <summary class="icon-btn" aria-label="Więcej opcji">{{ icon('menu', 18) }}</summary>
+          <div class="menu">
+            <form method="post" action="{{ url_for('backup_verify') }}" class="menu-form">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="filename" value="{{ record.filename }}">
+              <label>Zweryfikuj integralność</label>
+              <div class="menu-inline">
+                <input name="passphrase" type="password" placeholder="hasło kopii" required aria-label="Hasło kopii">
+                <button class="btn btn-ghost btn-sm" type="submit">Sprawdź</button>
+              </div>
+            </form>
+            <form method="post" action="{{ url_for('backup_restore') }}" class="menu-form" data-confirm="Przywrócić sejf z tej kopii?">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="filename" value="{{ record.filename }}">
+              <label>Przywróć sejf</label>
+              <div class="menu-inline">
+                <input name="passphrase" type="password" placeholder="hasło kopii" required aria-label="Hasło kopii">
+                <button class="btn btn-ghost btn-sm" type="submit">Przywróć</button>
+              </div>
+            </form>
+            <form method="post" action="{{ url_for('backup_delete') }}" data-confirm="Usunąć plik kopii zapasowej? Nie będzie można go przywrócić.">
+              <input type="hidden" name="csrf" value="{{ csrf_token }}">
+              <input type="hidden" name="filename" value="{{ record.filename }}">
+              <button class="menu-danger" type="submit">{{ icon('trash', 16) }} Usuń plik kopii</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="empty-ico">{{ icon('backup', 30) }}</span>
+    <h3>Brak kopii zapasowych</h3>
+    <p>Utwórz pierwszą zaszyfrowaną kopię, zanim zaczniesz przechowywać ważne pliki.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
