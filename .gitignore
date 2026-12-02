@@ -1,0 +1,17 @@
+# Sekrety i dane użytkownika
+.env
+instance/
+*.kvb
+*.token
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Edytory / system
+.DS_Store
+*.swp
